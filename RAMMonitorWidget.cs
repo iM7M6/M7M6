@@ -307,6 +307,24 @@ namespace RAMMonitorWidget
             catch { isArabic = false; }
 
             this.Title = "RAM Monitor Widget";
+            try
+            {
+                string exePath = Assembly.GetExecutingAssembly().Location;
+                if (!string.IsNullOrEmpty(exePath) && File.Exists(exePath))
+                {
+                    using (System.Drawing.Icon assocIcon = System.Drawing.Icon.ExtractAssociatedIcon(exePath))
+                    {
+                        if (assocIcon != null)
+                        {
+                            ImageSource winIcon = Imaging.CreateBitmapSourceFromHIcon(
+                                assocIcon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                            winIcon.Freeze();
+                            this.Icon = winIcon;
+                        }
+                    }
+                }
+            }
+            catch { }
             this.Width = CompactWidth;
             this.Height = CompactHeight;
             this.WindowStyle = WindowStyle.None;

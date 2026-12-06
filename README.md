@@ -1,4 +1,8 @@
-# RAM Monitor Widget (Windows)
+<p align="center">
+  <img src="logo.png" alt="RAM Monitor Widget Logo" width="88" />
+</p>
+
+<h1 align="center">RAM Monitor Widget (Windows)</h1>
 
 An ultra-lightweight, transparent, **100% click-through** desktop HUD for Windows 10/11 that displays real-time **RAM Usage (% & GB)** and the **Top Memory-Consuming Applications** (Top 3 or Top 8), with optional **CPU/GPU Temperatures**, optional **All-Drives Disk / SSD Space (Free & %)**, **Custom App Watch / Pinning**, intuitive **Vector Icons**, and instant **English / Arabic (`EN / عربي`)** switching.
 
