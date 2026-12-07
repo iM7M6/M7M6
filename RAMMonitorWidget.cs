@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -28,7 +28,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("RAMMonitorWidget")]
 [assembly: AssemblyCompany("iM7M6")]
 [assembly: AssemblyCopyright("Copyright © 2026 iM7M6")]
-[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyVersion("2.6.0.0")]
 
 namespace RAMMonitorWidget
 {
@@ -68,6 +68,15 @@ namespace RAMMonitorWidget
             }
 
             Application app = new Application();
+            string crashLog = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RAMMonitorWidget", "crash.txt");
+            app.DispatcherUnhandledException += (s, e) =>
+            {
+                try { File.AppendAllText(crashLog, DateTime.Now + "\r\n" + e.Exception + "\r\n\r\n"); } catch { }
+            };
+            AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+            {
+                try { File.AppendAllText(crashLog, DateTime.Now + " [domain]\r\n" + e.ExceptionObject + "\r\n\r\n"); } catch { }
+            };
             WidgetWindow win = new WidgetWindow(forceTutorial, showcaseDir);
             app.Run(win);
         }
@@ -193,6 +202,25 @@ namespace RAMMonitorWidget
         private bool suppressSave = false;
         private bool showcaseRunning = false;
 
+        // Horizontal Bar (Game / Side) Mode
+        private bool barMode = false;
+        private double normLeft = 215, normTop = 38;
+        private double barLeft = 20, barTop = 14;
+        private Border barHost;
+        private StackPanel barPanel;
+        private StackPanel barBtnPanel;
+        private TextBlock barRamValue, barRamGbValue, barCpuValue, barGpuValue;
+        private BlurEffect barBlur;
+        private TextBlock lblBarMode;
+        private Border swBarTrack;
+        private Ellipse swBarKnob;
+        private DateTime barActivity = DateTime.UtcNow;
+        private double barTargetOpacity = -1;
+        private const double BarFontSize = 20;
+        private const double BarIdleSeconds = 4.0;
+        private const double BarIdleOpacity = 0.55;
+        private const double BarIdleBlur = 1.6;
+
         // Optional user-selected apps to watch/pin (empty by default for fresh/GitHub installs)
         private HashSet<string> watchedApps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -286,7 +314,7 @@ namespace RAMMonitorWidget
         private const double DriveRowHeightStep = 16.5;
         private const double DiskSectionExtraPad = 6.0;
         private const double SettingsWidth = 216;
-        private const double SettingsHeight = 276;
+        private const double SettingsHeight = 300;
         private const double WatchPickerWidth = 236;
         private const double WatchPickerHeight = 278;
         private const string StartupRegKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -354,6 +382,8 @@ namespace RAMMonitorWidget
             }
 
             LoadSettings();
+            this.Left = barMode ? barLeft : normLeft;
+            this.Top = barMode ? barTop : normTop;
             if (forceTutorial)
             {
                 tutorialSeen = false;
@@ -423,8 +453,11 @@ namespace RAMMonitorWidget
                     string v = line.Substring(eqIdx + 1).Trim();
                     double d;
                     bool b;
-                    if (k == "Left" && double.TryParse(v, NumberStyles.Any, CultureInfo.InvariantCulture, out d)) this.Left = d;
-                    else if (k == "Top" && double.TryParse(v, NumberStyles.Any, CultureInfo.InvariantCulture, out d)) this.Top = d;
+                    if (k == "Left" && double.TryParse(v, NumberStyles.Any, CultureInfo.InvariantCulture, out d)) normLeft = d;
+                    else if (k == "Top" && double.TryParse(v, NumberStyles.Any, CultureInfo.InvariantCulture, out d)) normTop = d;
+                    else if (k == "BarLeft" && double.TryParse(v, NumberStyles.Any, CultureInfo.InvariantCulture, out d)) barLeft = d;
+                    else if (k == "BarTop" && double.TryParse(v, NumberStyles.Any, CultureInfo.InvariantCulture, out d)) barTop = d;
+                    else if (k == "BarMode" && bool.TryParse(v, out b)) barMode = b;
                     else if (k == "TransparentBackground" && bool.TryParse(v, out b)) transparentBackground = b;
                     else if (k == "TutorialSeen" && bool.TryParse(v, out b)) tutorialSeen = b;
                     else if (k == "ExpandedTop8" && bool.TryParse(v, out b)) isExpanded = b;
@@ -464,9 +497,14 @@ namespace RAMMonitorWidget
             try
             {
                 StringBuilder sb = new StringBuilder();
-                sb.AppendLine("Version=2.5");
-                sb.AppendLine("Left=" + this.Left.ToString(CultureInfo.InvariantCulture));
-                sb.AppendLine("Top=" + this.Top.ToString(CultureInfo.InvariantCulture));
+                if (barMode) { barLeft = this.Left; barTop = this.Top; }
+                else { normLeft = this.Left; normTop = this.Top; }
+                sb.AppendLine("Version=2.6");
+                sb.AppendLine("Left=" + normLeft.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("Top=" + normTop.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("BarMode=" + barMode);
+                sb.AppendLine("BarLeft=" + barLeft.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("BarTop=" + barTop.ToString(CultureInfo.InvariantCulture));
                 sb.AppendLine("TransparentBackground=" + transparentBackground);
                 sb.AppendLine("TutorialSeen=" + tutorialSeen);
                 sb.AppendLine("ExpandedTop8=" + isExpanded);
@@ -506,6 +544,7 @@ namespace RAMMonitorWidget
             if (lblStartup != null) lblStartup.Text = isArabic ? "تشغيل مع ويندوز" : "Run at Startup";
             if (lblOpenWatchBtn != null) lblOpenWatchBtn.Text = isArabic ? "متابعة برنامج محدد" : "Watch Specific App";
             if (lblShowTutBtn != null) lblShowTutBtn.Text = isArabic ? "إظهار تلميح الاختصار" : "Alt Shortcut Guide";
+            if (lblBarMode != null) lblBarMode.Text = isArabic ? "شريط أفقي" : "Horizontal Bar";
 
             if (watchTitleText != null) watchTitleText.Text = isArabic ? "المتابعة" : "Watch Apps";
             if (watchLangBtnText != null) watchLangBtnText.Text = isArabic ? "EN" : "عربي";
@@ -541,6 +580,11 @@ namespace RAMMonitorWidget
         private void ApplyTutorialVisualState()
         {
             if (mainGrid == null || altTutorialOverlay == null) return;
+            if (barMode)
+            {
+                altTutorialOverlay.Visibility = Visibility.Collapsed;
+                return;
+            }
             if (!tutorialSeen)
             {
                 mainGrid.Effect = new BlurEffect
@@ -579,6 +623,7 @@ namespace RAMMonitorWidget
                         SetWindowLong(hwnd, GWL_EXSTYLE, exStyle | WS_EX_TRANSPARENT);
                     }
                     if (headerBtnPanel != null) headerBtnPanel.Visibility = Visibility.Hidden;
+                    if (barBtnPanel != null) barBtnPanel.Visibility = Visibility.Hidden;
                     isClickThrough = true;
                 }
                 else
@@ -588,6 +633,7 @@ namespace RAMMonitorWidget
                         SetWindowLong(hwnd, GWL_EXSTYLE, exStyle & ~WS_EX_TRANSPARENT);
                     }
                     if (headerBtnPanel != null) headerBtnPanel.Visibility = Visibility.Visible;
+                    if (barBtnPanel != null) barBtnPanel.Visibility = Visibility.Visible;
                     isClickThrough = false;
                 }
             }
@@ -619,9 +665,22 @@ namespace RAMMonitorWidget
             suppressSave = true;
             try
             {
-                this.Width = CompactWidth;
-                this.Height = GetNormalHeight();
-                mainGrid.Visibility = Visibility.Visible;
+                if (barMode && barHost != null)
+                {
+                    mainGrid.Visibility = Visibility.Collapsed;
+                    barHost.Visibility = Visibility.Visible;
+                    if (outerBorder != null) outerBorder.Padding = new Thickness(0);
+                    this.SizeToContent = SizeToContent.WidthAndHeight;
+                }
+                else
+                {
+                    if (barHost != null) barHost.Visibility = Visibility.Collapsed;
+                    if (outerBorder != null) outerBorder.Padding = new Thickness(6, 4, 6, 4);
+                    this.SizeToContent = SizeToContent.Manual;
+                    this.Width = CompactWidth;
+                    this.Height = GetNormalHeight();
+                    mainGrid.Visibility = Visibility.Visible;
+                }
             }
             finally
             {
@@ -653,6 +712,7 @@ namespace RAMMonitorWidget
 
         private void RefreshSettingsSwitchStates()
         {
+            SyncSwitchVisual(swBarTrack, swBarKnob, barMode);
             SyncSwitchVisual(swExpandTrack, swExpandKnob, isExpanded);
             SyncSwitchVisual(swTempsTrack, swTempsKnob, showTemps);
             SyncSwitchVisual(swDiskTrack, swDiskKnob, showDiskSpace);
@@ -668,6 +728,7 @@ namespace RAMMonitorWidget
             suppressSave = true;
             try
             {
+                PrepareOverlayWindowSizing();
                 this.Width = SettingsWidth;
                 double targetH = GetNormalHeight();
                 if (targetH < SettingsHeight) targetH = SettingsHeight;
@@ -689,6 +750,7 @@ namespace RAMMonitorWidget
             suppressSave = true;
             try
             {
+                PrepareOverlayWindowSizing();
                 this.Width = WatchPickerWidth;
                 this.Height = WatchPickerHeight;
                 mainGrid.Visibility = Visibility.Hidden;
@@ -743,8 +805,108 @@ namespace RAMMonitorWidget
                 {
                     SetClickThrough(wantClickThrough);
                 }
+                UpdateBarFade(altDown);
             }
             catch { }
+        }
+
+        // ===== Horizontal Bar Mode helpers =====
+        private void PrepareOverlayWindowSizing()
+        {
+            this.SizeToContent = SizeToContent.Manual;
+            if (barHost != null) barHost.Visibility = Visibility.Collapsed;
+            if (outerBorder != null) outerBorder.Padding = new Thickness(6, 4, 6, 4);
+        }
+
+        private void SetBarMode(bool enable)
+        {
+            if (enable == barMode) return;
+            if (barMode) { barLeft = this.Left; barTop = this.Top; }
+            else { normLeft = this.Left; normTop = this.Top; }
+            barMode = enable;
+            if (settingsOverlay != null) settingsOverlay.Visibility = Visibility.Collapsed;
+            if (watchOverlay != null) watchOverlay.Visibility = Visibility.Collapsed;
+            RestoreNormalDimensions();
+            suppressSave = true;
+            try
+            {
+                this.Left = barMode ? barLeft : normLeft;
+                this.Top = barMode ? barTop : normTop;
+            }
+            finally { suppressSave = false; }
+            barActivity = DateTime.UtcNow;
+            barTargetOpacity = -1;
+            ApplyTutorialVisualState();
+            RefreshSettingsSwitchStates();
+            UpdateStats();
+            if (!barMode) UpdateTopProcesses(lastTotalPhysBytes);
+            SaveSettings();
+        }
+
+        private void UpdateBarFade(bool altDown)
+        {
+            if (!barMode || barPanel == null || barBlur == null) return;
+            if (altDown || isUnlockedByAlt) barActivity = DateTime.UtcNow;
+            bool idle = (DateTime.UtcNow - barActivity).TotalSeconds > BarIdleSeconds;
+            double target = idle ? BarIdleOpacity : 1.0;
+            if (Math.Abs(target - barTargetOpacity) < 0.001) return;
+            barTargetOpacity = target;
+            TimeSpan dur = TimeSpan.FromMilliseconds(idle ? 1200 : 180);
+            barHost.BeginAnimation(UIElement.OpacityProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(target, dur));
+            barBlur.BeginAnimation(BlurEffect.RadiusProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(idle ? BarIdleBlur : 0.0, dur));
+        }
+
+        private static readonly SolidColorBrush BarWhite = new SolidColorBrush(System.Windows.Media.Color.FromRgb(245, 248, 250));
+        private static readonly SolidColorBrush BarAmber = new SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 171, 0));
+        private static readonly SolidColorBrush BarRed = new SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 82, 82));
+
+        private static SolidColorBrush BarTempBrush(double? t)
+        {
+            if (!t.HasValue || t.Value < 80) return BarWhite;
+            return t.Value < 90 ? BarAmber : BarRed;
+        }
+
+        private TextBlock AddBarMetric(string label, string initialValue)
+        {
+            System.Windows.Media.FontFamily ff = new System.Windows.Media.FontFamily("Segoe UI Variable Display, Segoe UI");
+            if (!string.IsNullOrEmpty(label))
+            {
+                barPanel.Children.Add(new TextBlock
+                {
+                    Text = label,
+                    FontFamily = ff,
+                    FontSize = BarFontSize,
+                    FontWeight = FontWeights.Normal,
+                    Foreground = BarWhite,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 8, 0)
+                });
+            }
+            TextBlock val = new TextBlock
+            {
+                Text = initialValue,
+                FontFamily = ff,
+                FontSize = BarFontSize,
+                FontWeight = FontWeights.Bold,
+                Foreground = BarWhite,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            barPanel.Children.Add(val);
+            return val;
+        }
+
+        private void AddBarSeparator()
+        {
+            barPanel.Children.Add(new Border
+            {
+                Width = 1,
+                Height = BarFontSize * 0.85,
+                Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(150, 255, 255, 255)),
+                Margin = new Thickness(14, 0, 14, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            });
         }
 
         private void CreateDefaultIcon()
@@ -1607,6 +1769,51 @@ namespace RAMMonitorWidget
 
             rootGrid.Children.Add(mainGrid);
 
+            // Layer 1B: Horizontal Bar Mode (RAM % | GB | CPU °C | GPU °C)
+            barBlur = new BlurEffect { Radius = 0, KernelType = KernelType.Gaussian };
+            barHost = new Border
+            {
+                Background = System.Windows.Media.Brushes.Transparent,
+                Padding = new Thickness(4, 2, 4, 2),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top,
+                Visibility = Visibility.Collapsed,
+                Effect = barBlur
+            };
+            barPanel = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                FlowDirection = FlowDirection.LeftToRight,
+                Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 5, ShadowDepth = 0, Opacity = 0.6 }
+            };
+            barRamValue = AddBarMetric("RAM", "-- %");
+            AddBarSeparator();
+            barRamGbValue = AddBarMetric(null, "0.0/0 G");
+            AddBarSeparator();
+            barCpuValue = AddBarMetric("CPU", "--°C");
+            AddBarSeparator();
+            barGpuValue = AddBarMetric("GPU", "--°C");
+
+            barBtnPanel = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(12, 0, 0, 0),
+                Visibility = Visibility.Hidden
+            };
+            Button barMenuBtn = CreateHeaderButton("⚙", "Settings");
+            barMenuBtn.FontSize = 14;
+            barMenuBtn.Click += (s, e) => OpenSettingsOverlay();
+            Button barCloseBtn = CreateHeaderButton("✕", "Close");
+            barCloseBtn.FontSize = 13;
+            barCloseBtn.Click += (s, e) => this.Close();
+            barBtnPanel.Children.Add(barMenuBtn);
+            barBtnPanel.Children.Add(barCloseBtn);
+            barPanel.Children.Add(barBtnPanel);
+
+            barHost.Child = barPanel;
+            rootGrid.Children.Add(barHost);
+
             // Layer 2A: Calm Matte Settings Overlay (with Vector Icons, Pill Switches & EN/AR Toggle)
             settingsOverlay = new Border
             {
@@ -1661,6 +1868,15 @@ namespace RAMMonitorWidget
             });
 
             System.Windows.Media.Color iconTint = System.Windows.Media.Color.FromRgb(128, 222, 234);
+
+            // Row 0: Horizontal Bar (Game Mode) + Switch
+            FrameworkElement barIcon = CreateVectorGlyph(
+                "M 1.5,5.5 L 14.5,5.5 L 14.5,10.5 L 1.5,10.5 Z M 4,8 L 6,8 M 8.5,8 L 12,8",
+                iconTint, 1.3, false);
+            Border rowBar = CreateModernToggleRow(barIcon, "Horizontal Bar", barMode,
+                out lblBarMode, out swBarTrack, out swBarKnob,
+                () => SetBarMode(!barMode));
+            setStack.Children.Add(rowBar);
 
             // Row 1: Top 8 List Icon + Switch
             FrameworkElement listIcon = CreateVectorGlyph(
@@ -2710,6 +2926,13 @@ namespace RAMMonitorWidget
                 ramPercentText.Text = percent + "%";
                 ramDetailText.Text = string.Format("{0:F1}/{1:F0}G", usedGB, totalGB);
 
+                if (barRamValue != null)
+                {
+                    barRamValue.Text = percent + " %";
+                    barRamValue.Foreground = percent < 70 ? BarWhite : (percent < 88 ? BarAmber : BarRed);
+                    barRamGbValue.Text = string.Format(CultureInfo.InvariantCulture, "{0:F1}/{1:F0} G", usedGB, totalGB);
+                }
+
                 if (percent < 70)
                     ramPercentText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0, 230, 118));
                 else if (percent < 88)
@@ -2718,22 +2941,29 @@ namespace RAMMonitorWidget
                     ramPercentText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 82, 82));
             }
 
-            if (tickCount % 3 == 0)
+            if (!barMode && tickCount % 3 == 0)
             {
                 UpdateTopProcesses(totalBytes);
             }
 
-            if (showDiskSpace && (tickCount % 6 == 0))
+            if (!barMode && showDiskSpace && (tickCount % 6 == 0))
             {
                 UpdateDiskDrives();
             }
 
-            if (showTemps)
+            if (showTemps || barMode)
             {
                 double? cpuT, gpuT;
                 QueryTemps(out cpuT, out gpuT);
                 cpuTempText.Text = cpuT.HasValue ? string.Format("CPU: {0:F0}°C", cpuT.Value) : "CPU: --°C";
                 gpuTempText.Text = gpuT.HasValue ? string.Format("GPU: {0:F0}°C", gpuT.Value) : "GPU: --°C";
+                if (barCpuValue != null)
+                {
+                    barCpuValue.Text = cpuT.HasValue ? string.Format("{0:F0}°C", cpuT.Value) : "--°C";
+                    barCpuValue.Foreground = BarTempBrush(cpuT);
+                    barGpuValue.Text = gpuT.HasValue ? string.Format("{0:F0}°C", gpuT.Value) : "--°C";
+                    barGpuValue.Foreground = BarTempBrush(gpuT);
+                }
             }
 
             tickCount++;

@@ -22,6 +22,20 @@ Built in pure C# / WPF using native Win32, Shell & NVML APIs — **< 5 MB RAM fo
 
 ---
 
+## 🎮 New in v2.6 — Horizontal Bar (Game Mode)
+
+<p align="center">
+  <img src="preview_bar.png" alt="Horizontal Bar Mode" width="480" />
+</p>
+
+A slim one-line HUD that sits in the top-left corner, styled like in-game FPS overlays: **RAM % | Used/Total GB | CPU °C | GPU °C**.
+- **Auto-fade & soft blur** when idle (4 s), instantly sharp again when you press **`Alt`**.
+- Color shifts to amber/red on high RAM or temperatures.
+- Enable from **`Alt` → `⚙` → Horizontal Bar**. Bar and classic widget each remember their own position.
+- Even lighter: process & disk scanning is paused in bar mode.
+
+---
+
 ## 🪟 Zero Obstruction — Never Blocks What's Behind It
 
 Unlike bulky system monitors, **RAM Monitor Widget** uses native Win32 layered transparency (`WS_EX_TRANSPARENT`):
@@ -74,6 +88,9 @@ build.bat
 - **رؤية واضحة بالكامل**: تطفو الأرقام مباشرةً فوق سطح المكتب أو البرامج والألعاب دون أي إطار يحجب الأزرار أو النوافذ خلفها (كما هو موضح في صورة المعاينة أعلاه).
 - **تمرير كامل لضغطات الماوس**: تمر جميع ضغطات الماوس والتمرير مباشرةً لأي نافذة أو زر خلف الأداة وكأنها غير موجودة تماماً.
 - **ضغطة `Alt` للتحريك والإعدادات**: اضغط **`Alt`** ضغطة واحدة لفتح التحريك أو الإعدادات (`⚙`)، ثم تعود الأداة تلقائياً لوضع عدم الحجب فور انتهائك.
+
+### 🎮 جديد الإصدار 2.6 — الشريط الأفقي (وضع الألعاب):
+شريط أفقي مختصر في أعلى يسار الشاشة بنفس أسلوب شريط الـ FPS: **نسبة الرام | الجيجا | حرارة المعالج | حرارة الكرت**، يصير شفاف وضبابي تلقائياً عند الخمول ويرجع واضح بضغطة `Alt`. التفعيل من `Alt` ← `⚙` ← شريط أفقي.
 
 ### أبرز المميزات:
 - **خيارات مرنة تحافظ على النظافة والمساحة**: يمكنك إظهار أو إخفاء **درجات الحرارة** و**مساحة الأقراص** (يدعم تلقائياً جميع الأقراص `C:` و`D:` إلخ مع المساحة المتاحة والنسبة المئوية الملونة)، وعند إخفاء أي خيار يتقلص حجم الواجهة تلقائياً ويتوقف فحص ذلك الحساس تماماً.
