@@ -2,9 +2,29 @@
   <img src="logo.png" alt="RAM Monitor Widget Logo" width="88" />
 </p>
 
-<h1 align="center">RAM Monitor Widget (Windows)</h1>
+<h1 align="center">RAM Monitor Widget for Windows 10 & 11</h1>
 
-An ultra-lightweight, transparent, **100% click-through** desktop HUD for Windows 10/11 that displays real-time **RAM Usage (% & GB)** and the **Top Memory-Consuming Applications** (Top 3 or Top 8), with optional **CPU/GPU Temperatures**, optional **All-Drives Disk / SSD Space (Free & %)**, **Custom App Watch / Pinning**, intuitive **Vector Icons**, and instant **English / Arabic (`EN / عربي`)** switching.
+<p align="center">
+  <b>Ultra-Lightweight Click-Through Desktop HUD & In-Game FPS-Style Hardware Overlay (RAM • CPU/GPU Temps • Disk)</b><br/>
+  <sub>أخف ودجت شفاف لويندوز 10 و11 لمراقبة الرام وحرارة المعالج والكرت ومساحة الأقراص — يدعم العربية والإنجليزية</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/iM7M6/M7M6/releases/latest"><img src="https://img.shields.io/github/v/release/iM7M6/M7M6?style=for-the-badge&logo=windows&label=Download%20Latest&color=00A4EF" alt="Download Latest Release" /></a>
+  <a href="https://github.com/iM7M6/M7M6/releases"><img src="https://img.shields.io/github/downloads/iM7M6/M7M6/total?style=for-the-badge&color=2ea44f&label=Downloads" alt="Total Downloads" /></a>
+  <img src="https://img.shields.io/badge/RAM_Usage-%3C_5_MB-00c853?style=for-the-badge" alt="Under 5MB RAM" />
+  <img src="https://img.shields.io/badge/Windows-10_%7C_11-0078D6?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10 & 11" />
+  <img src="https://img.shields.io/badge/Lang-EN_%7C_%D8%B9%D8%B1%D8%A8%D9%8A-ffb300?style=for-the-badge" alt="English and Arabic" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/iM7M6/M7M6/releases/latest"><b>⬇️ Direct Download (v2.6) — تحميل مباشر لأحدث إصدار</b></a> •
+  <a href="#-new-in-v26--horizontal-bar-game-mode">🎮 Game Bar Mode</a> •
+  <a href="#-features">✨ Features</a> •
+  <a href="#-نبذة-عن-الأداة-بالعربية">🇸🇦 الشرح بالعربية</a>
+</p>
+
+An ultra-lightweight, transparent, **100% click-through** desktop widget and in-game hardware overlay for Windows 10/11 (a zero-bloat alternative to Rainmeter & bulky hardware monitors). Displays real-time **RAM Usage (% & GB)** and the **Top Memory-Consuming Applications** (Top 3 or Top 8), with optional **CPU/GPU Temperatures**, optional **All-Drives Disk / SSD Space (Free & %)**, **Custom App Watch / Pinning**, intuitive **Vector Icons**, and instant **English / Arabic (`EN / عربي`)** switching.
 
 Built in pure C# / WPF using native Win32, Shell & NVML APIs — **< 5 MB RAM footprint**, **~0% CPU usage**, and **zero external dependencies**.
 
@@ -61,7 +81,7 @@ Unlike bulky system monitors, **RAM Monitor Widget** uses native Win32 layered t
 
 ## 🚀 Quick Start
 
-1. Download **`RAMMonitorWidget.exe`** from the latest Release (or run `build.bat` to compile from source in 1 second using Windows' built-in .NET compiler).
+1. **[Download `RAMMonitorWidget_v2.6.zip` from the Latest Release](https://github.com/iM7M6/M7M6/releases/latest)** (or run `build.bat` to compile from source in 1 second using Windows' built-in .NET compiler).
 2. Double-click **`RAMMonitorWidget.exe`** to launch.
 3. **Press `Alt`** on your keyboard anytime to drag the widget or use the top controls:
    - **Eye Icon (`Watch Apps`)**: Pin any running application to the HUD, or click **`↺ Reset`** for pure Top 3.
@@ -97,6 +117,15 @@ build.bat
 - **دعم اللغتين (العربية والإنجليزية) مع رموز توضيحية**: تبديل فوري عبر زر **`🌐 EN / عربي`** مع رموز بصرية واضحة.
 - **ميزة المتابعة المخصصة (أيقونة العين)**: تثبيت متابعة برامج محددة على الشاشة أو عرض أعلى 3 / 8 برامج تلقائياً.
 - **استهلاك موارد شبه معدوم**: أقل من 5 ميجابايت من الرام و~0% من المعالج بدون أي مكتبات خارجية.
+- **[⬇️ اضغط هنا لتحميل أحدث إصدار مباشرة (Releases)](https://github.com/iM7M6/M7M6/releases/latest)**.
+
+---
+
+## ⭐ Support the Project / ادعم المشروع
+
+If **RAM Monitor Widget** helped clean up your desktop or gaming setup, please click **⭐ Star** at the top-right of this repository — it helps others discover the tool on GitHub!
+
+إذا أعجبتك الأداة، لا تنسَ الضغط على زر **⭐ Star** أعلى المستودع لدعم المشروع ومساعدة غيرك في الوصول إليه!
 
 ---
 
